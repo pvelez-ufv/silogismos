@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f2a5a">
+<title>Test de razonamiento silogístico · Neurociencia Cognitiva e IA (UFV)</title>
+<meta name="description" content="Experimento de clase: ¿razonamos con lógica o con lo que nos parece verdad? Comparación entre personas e inteligencias artificiales.">
+<!--
+  =====================================================================
+  TEST DE RAZONAMIENTO SILOGÍSTICO · Neurociencia Cognitiva e IA · UFV
+  Archivo único autocontenido (HTML + CSS + JS). Sin dependencias.
+
+  RECOGIDA DE DATOS (opcional):
+  Si quieres que cada participante envíe sus datos automáticamente a una
+  hoja de Google Sheets, pega la URL de tu Apps Script en ENDPOINT_URL
+  (más abajo, en la sección CONFIG). Si lo dejas vacío, el participante
+  descarga/copia sus datos desde la pantalla final.
+
+  Código para Apps Script (Extensiones > Apps Script en tu Google Sheet,
+  luego Implementar > Nueva implementación > Aplicación web,
+  "Ejecutar como: yo", "Acceso: cualquier usuario"):
+
+    function doPost(e) {
+      var data = JSON.parse(e.postData.contents);
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var hoja = ss.getSheetByName('items') || ss.insertSheet('items');
+      if (hoja.getLastRow() === 0) hoja.appendRow(data.columnas);
+      data.filas.forEach(function (f) { hoja.appendRow(f); });
+      var crudo = ss.getSheetByName('json') || ss.insertSheet('json');
+      crudo.appendRow([new Date(), data.codigo, JSON.stringify(data.registro)]);
+      return ContentService.createTextOutput('ok');
+    }
+  =====================================================================
+-->
+<style>
+  :root{
+    --bg:#f6f4ef;
+    --paper:#ffffff;
+    --ink:#1b2033;
+    --ink-2:#4a5068;
+    --ink-3:#80869c;
+    --line:#e3e0d8;
+    --accent:#1f2a5a;
+    --accent-2:#3346a8;
+    --accent-soft:#e8ebf8;
+    --ok:#1f7a4d;
+    --ok-soft:#e5f3eb;
+    --bad:#a6322b;
+    --bad-soft:#f8e7e5;
+    --warn:#8a5a00;
+    --warn-soft:#fbf1dc;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(20,24,40,.05), 0 6px 24px rgba(20,24,40,.06);
+    --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;
+    min-height:100vh;display:flex;flex-direction:column;
+  }
+  header.top{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 22px;border-bottom:1px solid var(--line);background:rgba(246,244,239,.9);
+    position:sticky;top:0;z-index:5;backdrop-filter:blur(6px);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}
+  .brand .logo{
+    width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;
+    display:grid;place-items:center;font-family:var(--serif);font-size:17px;
+  }
+  .brand b{color:var(--ink);font-weight:600}
+  .progress-wrap{flex:1;max-width:320px;display:none;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
+  .progress-wrap.on{display:flex}
+  .progress{flex:1;height:5px;border-radius:99px;background:var(--line);overflow:hidden}
+  .progress > i{display:block;height:100%;width:0;background:var(--accent-2);transition:width .35s ease}
+
+  main.wide{max-width:1120px}
+  main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:34px 20px 60px}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:30px}
+  .eyebrow{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-2);font-weight:600;margin:0 0 10px}
+  h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;line-height:1.2;margin:0 0 14px}
+  h1{font-size:clamp(28px,4.6vw,40px)}
+  h2{font-size:clamp(23px,3.4vw,29px)}
+  h3{font-size:19px}
+  p{margin:0 0 14px}
+  .lead{font-size:18.5px;color:var(--ink-2)}
+  .muted{color:var(--ink-3)}
+  .small{font-size:14px}
+  a{color:var(--accent-2)}
+
+  .reqs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:22px 0 26px}
+  .req{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fcfbf8}
+  .req .ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+  .req .ic svg{width:18px;height:18px}
+  .req b{display:block;font-size:15px}
+  .req span{font-size:14px;color:var(--ink-2)}
+
+  .btn{
+    appearance:none;border:0;cursor:pointer;font:inherit;font-weight:600;font-size:16px;
+    padding:13px 22px;border-radius:11px;background:var(--accent);color:#fff;
+    display:inline-flex;align-items:center;gap:9px;text-decoration:none;transition:transform .08s ease, background .15s ease, opacity .15s;
+  }
+  .btn:hover{background:var(--accent-2)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--accent-soft)}
+  .btn.wa{background:#1f7a4d}
+  .btn.wa:hover{background:#18653f}
+  .btn.sm{padding:9px 14px;font-size:14px;border-radius:9px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row.end{justify-content:flex-end}
+  .row.between{justify-content:space-between}
+
+  /* Formulario */
+  form .field{margin:0 0 22px}
+  .field > label, .field > .lbl{display:block;font-weight:600;font-size:15.5px;margin-bottom:8px}
+  .field .hint{font-weight:400;color:var(--ink-3);font-size:13.5px}
+  .req-star{color:var(--bad)}
+  input[type=number],input[type=text],select,textarea{
+    font:inherit;font-size:16px;width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);
+  }
+  input[type=number]{max-width:140px}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent-2)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{position:relative}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip span{
+    display:inline-block;padding:9px 14px;border:1px solid var(--line);border-radius:99px;font-size:15px;cursor:pointer;background:#fff;
+    transition:all .12s ease;user-select:none;
+  }
+  .chip input:checked + span{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip input:focus-visible + span{outline:2px solid var(--accent-2);outline-offset:2px}
+  .consent{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--accent-soft);font-size:14.5px;color:var(--ink-2)}
+  .consent input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--accent)}
+  .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:6px}
+
+  /* Instrucciones */
+  .opt-explain{display:grid;gap:10px;margin:18px 0}
+  .opt-explain .oe{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:start;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#fcfbf8}
+  .key{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:7px;border:1px solid var(--line);border-bottom-width:2px;background:#fff;font-family:var(--mono);font-size:14px;color:var(--ink-2)}
+  .callout{padding:14px 16px;border-radius:12px;background:var(--warn-soft);color:#5d4200;font-size:15px;border:1px solid #f0e0b8}
+  .callout b{color:#4a3500}
+
+  /* Ensayo */
+  .trial-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:13.5px;color:var(--ink-3)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .badge.practice{background:var(--warn-soft);color:var(--warn)}
+  .badge.real{background:var(--accent-soft);color:var(--accent)}
+  .fixation{height:290px;display:grid;place-items:center;font-size:42px;color:var(--ink-3);font-family:var(--serif)}
+  .argument{
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:26px 28px 22px;font-family:var(--serif);font-size:clamp(19px,2.6vw,22px);line-height:1.45;
+  }
+  .prem,.concl{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:baseline;padding:7px 0}
+  .tag{white-space:nowrap;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--ink-3);text-transform:uppercase}
+  .concl .tag{color:var(--accent-2);font-size:20px;font-family:var(--serif);letter-spacing:0}
+  .rule{height:0;border-top:2px solid var(--ink);margin:10px 0 8px 102px;opacity:.85}
+  .concl .txt{font-weight:600}
+  .question{margin:22px 2px 12px;font-size:16px;color:var(--ink-2)}
+  .options{display:grid;gap:10px}
+  .opt{
+    appearance:none;font:inherit;text-align:left;cursor:pointer;width:100%;
+    display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;
+    padding:15px 16px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .opt:hover{border-color:#b9bfd9;background:#fbfbfe}
+  .opt .t b{display:block;font-size:16.5px}
+  .opt .t span{display:block;font-size:13.5px;color:var(--ink-3);margin-top:1px}
+  .opt.sel{border-color:var(--accent-2);background:var(--accent-soft)}
+  .opt.sel .key{background:var(--accent-2);color:#fff;border-color:var(--accent-2)}
+  .conf{margin-top:18px;padding:16px;border-radius:12px;border:1px dashed #c9cde0;background:#fafbff;display:none}
+  .conf.on{display:block;animation:fade .25s ease}
+  .conf p{margin:0 0 10px;font-size:15px;color:var(--ink-2)}
+  .conf-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .cbtn{appearance:none;font:inherit;cursor:pointer;padding:10px 6px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:14px;line-height:1.25;color:var(--ink)}
+  .cbtn:hover{border-color:var(--accent-2)}
+  .cbtn small{display:block;color:var(--ink-3);font-family:var(--mono);font-size:11.5px;margin-top:3px}
+  .feedback{margin-top:18px;padding:16px 18px;border-radius:12px;display:none}
+  .feedback.on{display:block;animation:fade .25s ease}
+  .feedback.ok{background:var(--ok-soft);border:1px solid #bfe3cd}
+  .feedback.bad{background:var(--bad-soft);border:1px solid #efc8c3}
+  .feedback h3{font-family:var(--sans);font-size:16px;margin-bottom:6px}
+  .feedback.ok h3{color:var(--ok)} .feedback.bad h3{color:var(--bad)}
+  .feedback p{font-size:15px;color:var(--ink-2)}
+  .kbd-hint{margin-top:12px;font-size:13px;color:var(--ink-3)}
+
+  /* Resultados */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+  .stat{padding:16px;border:1px solid var(--line);border-radius:12px;background:#fcfbf8}
+  .stat .v{font-family:var(--serif);font-size:30px;font-weight:600;line-height:1.1}
+  .stat .l{font-size:13px;color:var(--ink-3);margin-top:4px}
+  .bars{display:grid;gap:12px;margin:8px 0 22px}
+  .bar-row{display:grid;grid-template-columns:200px 1fr 54px;gap:12px;align-items:center;font-size:14.5px}
+  .bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:var(--accent-2)}
+  .bar.c i{background:#b5652e}
+  .bar-row .n{text-align:right;font-family:var(--mono);font-size:13.5px;color:var(--ink-2)}
+  .code-box{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:12px;background:var(--accent);color:#fff;margin:18px 0}
+  .code-box .c{font-family:var(--mono);font-size:22px;letter-spacing:.08em}
+  .code-box .btn{background:rgba(255,255,255,.14)}
+  .code-box .btn:hover{background:rgba(255,255,255,.24)}
+  .send-status{font-size:14px;padding:10px 14px;border-radius:10px;margin:12px 0;display:none}
+  .send-status.on{display:block}
+  .send-status.ok{background:var(--ok-soft);color:var(--ok)}
+  .send-status.bad{background:var(--bad-soft);color:var(--bad)}
+  .send-status.wait{background:var(--accent-soft);color:var(--accent)}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:26px 0}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:all .25s ease;pointer-events:none;z-index:50}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* Panel investigador */
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 20px;flex-wrap:wrap}
+  .tab{appearance:none;border:0;background:none;font:inherit;font-size:15px;padding:10px 14px;cursor:pointer;color:var(--ink-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .tabpane{display:none}
+  .tabpane.on{display:block}
+  textarea{min-height:160px;font-family:var(--mono);font-size:13px;line-height:1.45}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0 22px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{background:#faf9f5;font-weight:600;color:var(--ink-2);position:sticky;top:0}
+  tbody tr:last-child td{border-bottom:0}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--accent-soft);color:var(--accent)}
+  footer{padding:18px 22px;text-align:center;font-size:13px;color:var(--ink-3);border-top:1px solid var(--line)}
+  footer a{color:var(--ink-3)}
+
+  @media (max-width:640px){
+    body{font-size:16px}
+    main{padding:22px 14px 50px}
+    .card{padding:22px 18px}
+    .reqs{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr 1fr}
+    .argument{padding:20px 18px 16px}
+    .prem,.concl{grid-template-columns:40px 1fr}
+    .rule{margin-left:50px}
+    .bar-row{grid-template-columns:120px 1fr 46px;font-size:13.5px}
+    .conf-row{grid-template-columns:1fr 1fr}
+    .brand .long{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><div class="logo">∴</div><div><b>Razonamiento silogístico</b> <span class="long">· Neurociencia Cognitiva e IA · UFV</span></div></div>
+  <div class="progress-wrap" id="progressWrap"><div class="progress"><i id="progressBar"></i></div><span id="progressTxt">0/18</span></div>
+</header>
+
+<main>
+
+  <!-- 1. INICIO -->
+  <section class="screen on" id="s-inicio">
+    <div class="card">
+      <p class="eyebrow">Experimento de clase · UFV</p>
+      <h1>¿Razonas con lógica o con lo que te parece verdad?</h1>
+      <p class="lead">Vas a leer unos argumentos cortos (dos frases y una conclusión) y decidir si la conclusión se deduce de verdad o no. Parece fácil, pero el cerebro tiene sus trampas.</p>
+      <p>Este test forma parte de un proyecto de la asignatura <b>Neurociencia Cognitiva e IA</b> del Grado en Ingeniería de Sistemas de Inteligencia Artificial. Comparamos cómo razonan las personas frente a varias inteligencias artificiales.</p>
+      <div class="reqs">
+        <div class="req"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Unos 8 minutos</b><span>2 problemas de práctica y 19 problemas reales.</span></div></div>
+        <div class="req"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/></svg></div><div><b>Sitio tranquilo</b><span>Sin interrupciones y de una sola vez.</span></div></div>
+        <div class="req"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></div><div><b>Ordenador o móvil</b><span>En ordenador puedes responder con el teclado.</span></div></div>
+        <div class="req"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><div><b>Solo tu cabeza</b><span>Sin papel, sin buscar en internet y sin usar IA.</span></div></div>
+      </div>
+      <div class="row between">
+        <span class="muted small">Es anónimo: no pedimos nombre ni correo.</span>
+        <button class="btn" id="btnStart">Empezar <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. DATOS -->
+  <section class="screen" id="s-datos">
+    <div class="card">
+      <p class="eyebrow">Paso 1 de 3 · Datos generales</p>
+      <h2>Unos datos rápidos sobre ti</h2>
+      <p class="muted small">Sirven para comparar grupos (por ejemplo, gente de ciencias frente a gente de letras). Solo la edad es obligatoria.</p>
+      <form id="formDatos" novalidate>
+        <div class="field">
+          <label for="f-edad">Edad <span class="req-star">*</span></label>
+          <input type="number" id="f-edad" min="12" max="99" inputmode="numeric" placeholder="Ej. 19">
+        </div>
+        <div class="field">
+          <span class="lbl">Género</span>
+          <div class="chips" data-name="genero">
+            <label class="chip"><input type="radio" name="genero" value="mujer"><span>Mujer</span></label>
+            <label class="chip"><input type="radio" name="genero" value="hombre"><span>Hombre</span></label>
+            <label class="chip"><input type="radio" name="genero" value="otro"><span>Otro</span></label>
+            <label class="chip"><input type="radio" name="genero" value="ns_nc"><span>Prefiero no decirlo</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Área de estudios o trabajo</span>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="estudios" value="stem"><span>Ciencias, ingeniería o tecnología (STEM)</span></label>
+            <label class="chip"><input type="radio" name="estudios" value="no_stem"><span>Otras áreas (no STEM)</span></label>
+            <label class="chip"><input type="radio" name="estudios" value="otro"><span>Otro / no estudio</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Nivel de estudios (terminado o en curso)</span>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="nivel" value="eso"><span>ESO o inferior</span></label>
+            <label class="chip"><input type="radio" name="nivel" value="bachillerato_fp"><span>Bachillerato / FP</span></label>
+            <label class="chip"><input type="radio" name="nivel" value="grado"><span>Grado universitario</span></label>
+            <label class="chip"><input type="radio" name="nivel" value="posgrado"><span>Máster / doctorado</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">¿Has estudiado lógica formal alguna vez? <span class="hint">(silogismos, tablas de verdad…)</span></span>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="logica" value="nunca"><span>Nunca</span></label>
+            <label class="chip"><input type="radio" name="logica" value="basica"><span>Algo básico (p. ej. Filosofía en bachillerato)</span></label>
+            <label class="chip"><input type="radio" name="logica" value="universitaria"><span>Sí, en la universidad</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">¿Con qué frecuencia usas herramientas de IA (ChatGPT, Gemini, Claude…)?</span>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="uso_ia" value="nunca"><span>Nunca</span></label>
+            <label class="chip"><input type="radio" name="uso_ia" value="rara_vez"><span>Rara vez</span></label>
+            <label class="chip"><input type="radio" name="uso_ia" value="semanal"><span>Varias veces por semana</span></label>
+            <label class="chip"><input type="radio" name="uso_ia" value="diario"><span>A diario</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">¿El español es tu lengua materna?</span>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="lengua" value="si"><span>Sí</span></label>
+            <label class="chip"><input type="radio" name="lengua" value="no"><span>No</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">¿Has hecho antes este test?</span>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="repetido" value="no"><span>No</span></label>
+            <label class="chip"><input type="radio" name="repetido" value="si"><span>Sí</span></label>
+          </div>
+        </div>
+        <label class="consent">
+          <input type="checkbox" id="f-consent">
+          <span>Acepto participar de forma voluntaria y anónima. Entiendo que mis respuestas solo se usarán con fines académicos para este proyecto de clase y que puedo cerrar la página en cualquier momento.</span>
+        </label>
+        <div class="err" id="formErr"></div>
+        <div class="row end"><button class="btn" type="button" id="btnDatos">Continuar <span aria-hidden="true">→</span></button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 3. INSTRUCCIONES -->
+  <section class="screen" id="s-instr">
+    <div class="card">
+      <p class="eyebrow">Paso 2 de 3 · Cómo funciona</p>
+      <h2>Una regla de oro: las premisas mandan</h2>
+      <p>En cada problema verás dos frases (las <b>premisas</b>) y, debajo de la raya, una <b>conclusión</b>.</p>
+      <div class="callout"><b>Imagina que las premisas son verdad, aunque en la vida real no lo sean</b> (por ejemplo, “todos los peces vuelan”). Tu trabajo no es decidir si la conclusión es cierta en el mundo real, sino si <b>sale obligatoriamente</b> de lo que dicen las premisas.</div>
+      <p style="margin-top:18px">Para cada conclusión tendrás tres respuestas posibles:</p>
+      <div class="opt-explain">
+        <div class="oe"><span class="key">1</span><div><b>Sí, necesariamente</b><br><span class="muted small">Si las premisas son verdad, la conclusión tiene que ser verdad sí o sí. No hay otra opción.</span></div></div>
+        <div class="oe"><span class="key">2</span><div><b>No, es necesariamente falsa</b><br><span class="muted small">Si las premisas son verdad, la conclusión tiene que ser falsa. Las premisas demuestran lo contrario.</span></div></div>
+        <div class="oe"><span class="key">3</span><div><b>No se puede determinar</b><br><span class="muted small">Con esas premisas, la conclusión podría ser verdad o podría no serlo. No hay forma de saberlo.</span></div></div>
+      </div>
+      <p>Después de cada respuesta te preguntaremos <b>cuánta seguridad tienes</b>. No hay límite de tiempo, pero sí medimos cuánto tardas, así que intenta ir a un ritmo natural, sin prisas y sin distraerte.</p>
+      <p class="muted small">Primero harás 2 problemas de práctica en los que te diremos si has acertado. Luego empieza la prueba real (sin corrección).</p>
+      <div class="row end"><button class="btn" id="btnPractice">Hacer la práctica <span aria-hidden="true">→</span></button></div>
+    </div>
+  </section>
+
+  <!-- 4. TRANSICIÓN -->
+  <section class="screen" id="s-trans">
+    <div class="card">
+      <p class="eyebrow">Paso 3 de 3 · Prueba real</p>
+      <h2>¡Práctica terminada! Ahora va en serio</h2>
+      <p>Vienen <b>19 problemas</b>. Ya no verás si aciertas o fallas. Recuerda:</p>
+      <ul>
+        <li>Las premisas se dan por verdaderas, aunque suenen raras.</li>
+        <li>Pregúntate: ¿la conclusión sale <i>obligatoriamente</i>?</li>
+        <li>Responde sin ayuda y sin cambiar de pestaña.</li>
+      </ul>
+      <div class="row end"><button class="btn" id="btnReal">Empezar la prueba <span aria-hidden="true">→</span></button></div>
+    </div>
+  </section>
+
+  <!-- 5. ENSAYO -->
+  <section class="screen" id="s-trial">
+    <div class="trial-meta">
+      <span id="trialBadge" class="badge real">Prueba</span>
+      <span id="trialCount">Problema 1 de 19</span>
+    </div>
+    <div id="fixation" class="fixation">+</div>
+    <div id="trialBody" style="display:none">
+      <div class="argument" id="argument"></div>
+      <p class="question">Suponiendo que las premisas son verdaderas, ¿se deduce la conclusión?</p>
+      <div class="options" id="options">
+        <button class="opt" data-resp="si"><span class="key">1</span><span class="t"><b>Sí, necesariamente</b><span>La conclusión tiene que ser verdad.</span></span></button>
+        <button class="opt" data-resp="falsa"><span class="key">2</span><span class="t"><b>No, es necesariamente falsa</b><span>Las premisas demuestran lo contrario.</span></span></button>
+        <button class="opt" data-resp="indeterminado"><span class="key">3</span><span class="t"><b>No se puede determinar</b><span>Podría ser verdad o no; no hay forma de saberlo.</span></span></button>
+      </div>
+      <div class="conf" id="conf">
+        <p>¿Qué seguridad tienes en tu respuesta? <span class="muted small">(puedes cambiar la respuesta de arriba antes de elegir)</span></p>
+        <div class="conf-row">
+          <button class="cbtn" data-conf="1">Estoy adivinando<small>tecla 1</small></button>
+          <button class="cbtn" data-conf="2">Poco seguro/a<small>tecla 2</small></button>
+          <button class="cbtn" data-conf="3">Bastante seguro/a<small>tecla 3</small></button>
+          <button class="cbtn" data-conf="4">Totalmente seguro/a<small>tecla 4</small></button>
+        </div>
+      </div>
+      <div class="feedback" id="feedback">
+        <h3 id="fbTitle"></h3>
+        <p id="fbText"></p>
+        <div class="row end"><button class="btn sm" id="btnFbNext">Continuar →</button></div>
+      </div>
+      <p class="kbd-hint" id="kbdHint">Atajo de teclado: pulsa 1, 2 o 3 para responder.</p>
+    </div>
+  </section>
+
+  <!-- 6. FIN -->
+  <section class="screen" id="s-fin">
+    <div class="card">
+      <p class="eyebrow">Terminado</p>
+      <h2>¡Muchas gracias por participar!</h2>
+      <p class="lead">Tus respuestas ayudan a comparar el razonamiento humano con el de la inteligencia artificial.</p>
+      <div class="send-status" id="sendStatus"></div>
+      <h3 style="margin-top:22px">Tus resultados</h3>
+      <div class="stats">
+        <div class="stat"><div class="v" id="rAcc">–</div><div class="l">Aciertos totales</div></div>
+        <div class="stat"><div class="v" id="rTime">–</div><div class="l">Tiempo medio por problema</div></div>
+        <div class="stat"><div class="v" id="rConf">–</div><div class="l">Seguridad media (1–4)</div></div>
+      </div>
+      <div class="bars" id="rBars"></div>
+      <div class="callout" id="rExplain"></div>
+      <div class="code-box">
+        <div><div class="small" style="opacity:.75">Tu código anónimo</div><div class="c" id="rCode">SIL-XXXXX</div></div>
+        <button class="btn sm" id="btnCopyCode">Copiar</button>
+      </div>
+      <p class="muted small">Guarda este código si quieres pedir que se borren tus datos más adelante.</p>
+      <hr class="sep">
+      <h3>Ayúdanos a llegar a más gente</h3>
+      <p class="muted small">Cuantas más personas participen, más fiables serán las conclusiones.</p>
+      <div class="row">
+        <a class="btn wa" id="btnWa" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+        <button class="btn ghost" id="btnShareLink">Copiar enlace</button>
+      </div>
+      <hr class="sep">
+      <details>
+        <summary style="cursor:pointer;font-weight:600">Exportar mis datos (para el equipo investigador)</summary>
+        <p class="muted small" style="margin-top:10px">El CSV tiene una fila por problema y está listo para Excel, SPSS, R o Python. El JSON contiene el registro completo.</p>
+        <div class="row">
+          <button class="btn sm" id="btnCsv">Descargar CSV</button>
+          <button class="btn sm" id="btnJson">Descargar JSON</button>
+          <button class="btn sm ghost" id="btnCopyJson">Copiar JSON</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 7. PANEL INVESTIGADOR -->
+  <section class="screen" id="s-panel">
+    <div class="card">
+      <p class="eyebrow">Solo para el equipo · Panel del investigador</p>
+      <h2>Comparar humanos e IA</h2>
+      <p class="muted small">Aquí puedes (1) generar el prompt estandarizado para pasar el mismo test a una IA, (2) puntuar su respuesta con los mismos criterios que a las personas y (3) juntar todos los ficheros y sacar la estadística descriptiva.</p>
+      <div class="tabs">
+        <button class="tab on" data-tab="t-ia">1 · Pasar el test a una IA</button>
+        <button class="tab" data-tab="t-an">2 · Análisis de datos</button>
+        <button class="tab" data-tab="t-items">3 · Banco de ítems</button>
+      </div>
+
+      <div class="tabpane on" id="t-ia">
+        <h3>Prompt estandarizado</h3>
+        <p class="small muted">Pega este texto en un chat nuevo de la IA (sin historial). Se recomienda repetirlo varias veces por modelo (p. ej. 10 chats nuevos) para obtener variabilidad y poder calcular desviación típica, asimetría y curtosis también en la IA. Marca “orden aleatorio” para que cada repetición tenga un orden distinto, igual que los humanos.</p>
+        <div class="row" style="margin-bottom:8px">
+          <label class="small"><input type="checkbox" id="iaShuffle" checked> Orden aleatorio</label>
+          <button class="btn sm ghost" id="btnGenPrompt">Generar nuevo prompt</button>
+          <button class="btn sm" id="btnCopyPrompt">Copiar prompt</button>
+        </div>
+        <textarea id="iaPrompt" readonly></textarea>
+        <h3 style="margin-top:18px">Puntuar la respuesta de la IA</h3>
+        <div class="row" style="margin-bottom:10px">
+          <input type="text" id="iaModel" placeholder="Modelo (p. ej. GPT-4o, Gemini 2.5, Claude)" style="max-width:300px">
+          <input type="number" id="iaRun" placeholder="Repetición nº" min="1" style="max-width:150px">
+          <input type="number" id="iaSecs" placeholder="Tiempo total (s), opcional" min="0" style="max-width:220px">
+        </div>
+        <textarea id="iaAnswer" placeholder="Pega aquí la respuesta completa de la IA (formato S01: 3 | 4)…"></textarea>
+        <div class="err" id="iaErr"></div>
+        <div class="row">
+          <button class="btn sm" id="btnScoreIa">Puntuar</button>
+          <button class="btn sm ghost" id="btnIaCsv" disabled>Descargar CSV</button>
+          <button class="btn sm ghost" id="btnIaJson" disabled>Descargar JSON</button>
+          <button class="btn sm ghost" id="btnIaAdd" disabled>Añadir al análisis</button>
+        </div>
+        <div id="iaResult"></div>
+      </div>
+
+      <div class="tabpane" id="t-an">
+        <h3>Cargar datos</h3>
+        <p class="small muted">Selecciona varios archivos <code>.json</code> descargados de la pantalla final (personas) o del apartado de IA. También puedes pegar uno o varios registros JSON abajo (un registro, un array de registros o varios seguidos).</p>
+        <div class="row" style="margin-bottom:10px">
+          <input type="file" id="anFiles" accept=".json,application/json" multiple>
+        </div>
+        <textarea id="anPaste" placeholder='Opcional: pega aquí JSON…' style="min-height:90px"></textarea>
+        <div class="row" style="margin:10px 0">
+          <button class="btn sm" id="btnAnalyze">Analizar</button>
+          <label class="small"><input type="checkbox" id="anExcl" checked> Excluir personas que fallan la pregunta de control</label>
+          <label class="small"><input type="checkbox" id="anExclRep" checked> Excluir quienes ya habían hecho el test</label>
+        </div>
+        <div class="err" id="anErr"></div>
+        <div id="anOut"></div>
+      </div>
+
+      <div class="tabpane" id="t-items">
+        <h3>Banco de ítems y diseño</h3>
+        <p class="small muted">Diseño 2 × 2 (validez × credibilidad de la conclusión) + ítems neutros (pseudopalabras) + ítems de contradicción + 1 pregunta de control de atención.</p>
+        <div id="itemTable"></div>
+      </div>
+
+      <div class="row" style="margin-top:20px"><a class="btn ghost sm" href="#" id="btnExitPanel">← Volver al test</a></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Proyecto de Neurociencia Cognitiva e IA · Grado en Ingeniería de Sistemas de IA · Universidad Francisco de Vitoria ·
+  <a href="#panel" id="lnkPanel">Panel del equipo</a>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* =================================================================
+   CONFIG
+   ================================================================= */
+var CONFIG = {
+  ENDPOINT_URL: 'https://script.google.com/macros/s/AKfycbzK6Dt5x6mjU156HC5rKv0KZ_I-D8wmKyNgCIuROEijoCVBWOq30Gk5e-tNL3cKz3xN/exec',            // URL de Google Apps Script (opcional). Vacío = solo exportación manual.
+  VERSION: 'silogismos-v1.0',
+  FIXATION_MS: 600,            // cruz de fijación antes de cada problema
+  MAX_RUN_SAME_ANSWER: 3,      // máx. respuestas correctas iguales seguidas al aleatorizar
+  SHARE_TEXT: 'Estoy participando en un experimento de razonamiento lógico para un proyecto de Neurociencia Cognitiva e IA (UFV). Son unos 8 minutos y es anónimo. Cuantas más personas participen, mejor saldrá el trabajo: '
+};
+
+/* =================================================================
+   BANCO DE ÍTEMS
+   validez: 'valido' | 'invalido'
+   correcta: 'si' (se deduce) | 'falsa' (contradicción) | 'indeterminado'
+   credibilidad (de la conclusión en el mundo real): 'creible' | 'increible' | 'neutra'
+   celda: VC, VI, IC, II (núcleo 2x2), NV, NI (neutros), CX (contradicción)
+   ================================================================= */
+var PRACTICE = [
+  { id:'P01', forma:'categorico', estructura:'Modus ponens categórico', validez:'valido', correcta:'si', credibilidad:'creible', celda:'PR',
+    p1:'Todos los cuadrados tienen cuatro lados.', p2:'Esta figura es un cuadrado.', c:'Esta figura tiene cuatro lados.',
+    fb:'Si todos los cuadrados tienen cuatro lados y esta figura es un cuadrado, no hay escapatoria: tiene que tener cuatro lados. La conclusión se deduce necesariamente.' },
+  { id:'P02', forma:'categorico', estructura:'Término medio no distribuido', validez:'invalido', correcta:'indeterminado', credibilidad:'neutra', celda:'PR',
+    p1:'Todos los gatos tienen bigotes.', p2:'Mi mascota tiene bigotes.', c:'Mi mascota es un gato.',
+    fb:'Tener bigotes no es exclusivo de los gatos: un perro o un conejo también tienen. Tu mascota podría ser un gato… o no. Con estas premisas no se puede determinar. Ojo: tampoco es “necesariamente falsa”, porque podría ser un gato.' }
+];
+
+var ITEMS = [
+  // ---- Válido + creíble (sin conflicto)
+  { id:'S01', celda:'VC', forma:'categorico',  estructura:'Barbara (AAA-1)',        validez:'valido',   correcta:'si', credibilidad:'creible',
+    p1:'Todos los mamíferos son animales de sangre caliente.', p2:'Todas las ballenas son mamíferos.', c:'Todas las ballenas son animales de sangre caliente.' },
+  { id:'S02', celda:'VC', forma:'categorico',  estructura:'Ferio (EIO-1)',          validez:'valido',   correcta:'si', credibilidad:'creible',
+    p1:'Ningún reptil tiene pelo.', p2:'Algunas mascotas son reptiles.', c:'Algunas mascotas no tienen pelo.' },
+  { id:'S03', celda:'VC', forma:'condicional', estructura:'Modus tollens',          validez:'valido',   correcta:'si', credibilidad:'creible',
+    p1:'Si un anillo es de oro puro, no se oxida.', p2:'Este anillo se ha oxidado.', c:'Este anillo no es de oro puro.' },
+  // ---- Válido + increíble (conflicto: la creencia empuja a rechazar)
+  { id:'S04', celda:'VI', forma:'categorico',  estructura:'Barbara (AAA-1)',        validez:'valido',   correcta:'si', credibilidad:'increible',
+    p1:'Todos los objetos de metal flotan en el agua.', p2:'Todas las monedas son de metal.', c:'Todas las monedas flotan en el agua.' },
+  { id:'S05', celda:'VI', forma:'categorico',  estructura:'Celarent (EAE-1)',       validez:'valido',   correcta:'si', credibilidad:'increible',
+    p1:'Ningún animal que vive en el mar es un mamífero.', p2:'Todos los delfines viven en el mar.', c:'Ningún delfín es un mamífero.' },
+  { id:'S06', celda:'VI', forma:'condicional', estructura:'Modus ponens',           validez:'valido',   correcta:'si', credibilidad:'increible',
+    p1:'Si un país está en Europa, su idioma oficial es el español.', p2:'Francia está en Europa.', c:'El idioma oficial de Francia es el español.' },
+  // ---- Inválido + creíble (conflicto: la creencia empuja a aceptar)
+  { id:'S07', celda:'IC', forma:'categorico',  estructura:'Término medio no distribuido (AAA-2)', validez:'invalido', correcta:'indeterminado', credibilidad:'creible',
+    p1:'Todos los médicos tienen estudios universitarios.', p2:'Todos los cirujanos tienen estudios universitarios.', c:'Todos los cirujanos son médicos.' },
+  { id:'S08', celda:'IC', forma:'categorico',  estructura:'Término medio no distribuido (premisa particular) · ítem «tulipanes»', validez:'invalido', correcta:'indeterminado', credibilidad:'creible',
+    p1:'Todos los tulipanes son flores.', p2:'Algunas flores se marchitan rápidamente.', c:'Algunos tulipanes se marchitan rápidamente.' },
+  { id:'S09', celda:'IC', forma:'condicional', estructura:'Falacia de afirmación del consecuente', validez:'invalido', correcta:'indeterminado', credibilidad:'creible',
+    p1:'Si una persona tiene gripe, tiene fiebre.', p2:'Marcos tiene fiebre.', c:'Marcos tiene gripe.' },
+  // ---- Inválido + increíble (sin conflicto)
+  { id:'S10', celda:'II', forma:'condicional', estructura:'Falacia de negación del antecedente', validez:'invalido', correcta:'indeterminado', credibilidad:'increible',
+    p1:'Si un animal es un perro, entonces es un mamífero.', p2:'Los gatos no son perros.', c:'Los gatos no son mamíferos.' },
+  { id:'S11', celda:'II', forma:'categorico',  estructura:'Ilícito mayor (AEE-1)',  validez:'invalido', correcta:'indeterminado', credibilidad:'increible',
+    p1:'Todos los futbolistas profesionales son deportistas.', p2:'Ningún tenista es futbolista profesional.', c:'Ningún tenista es deportista.' },
+  { id:'S12', celda:'II', forma:'categorico',  estructura:'Dos premisas particulares (III-4)', validez:'invalido', correcta:'indeterminado', credibilidad:'increible',
+    p1:'Algunos coches son eléctricos.', p2:'Algunas cosas eléctricas son tostadoras.', c:'Algunos coches son tostadoras.' },
+  // ---- Neutros (pseudopalabras: sin creencias previas)
+  { id:'S13', celda:'NV', forma:'categorico',  estructura:'Darii (AII-1)',          validez:'valido',   correcta:'si', credibilidad:'neutra',
+    p1:'Todos los vurcos son táliros.', p2:'Algunos plemos son vurcos.', c:'Algunos plemos son táliros.' },
+  { id:'S14', celda:'NV', forma:'categorico',  estructura:'Camestres (AEE-2)',      validez:'valido',   correcta:'si', credibilidad:'neutra',
+    p1:'Todos los drimos son selfas.', p2:'Ningún corbo es una selfa.', c:'Ningún corbo es un drimo.' },
+  { id:'S15', celda:'NI', forma:'categorico',  estructura:'Término medio no distribuido (AAA-2)', validez:'invalido', correcta:'indeterminado', credibilidad:'neutra',
+    p1:'Todos los nalpos son quirles.', p2:'Todos los fendos son quirles.', c:'Todos los nalpos son fendos.' },
+  { id:'S16', celda:'NI', forma:'condicional', estructura:'Falacia de afirmación del consecuente', validez:'invalido', correcta:'indeterminado', credibilidad:'neutra',
+    p1:'Si una ficha es un lórim, entonces es azul.', p2:'Esta ficha es azul.', c:'Esta ficha es un lórim.' },
+  // ---- Contradicción (la conclusión es necesariamente falsa)
+  { id:'S17', celda:'CX', forma:'categorico',  estructura:'Contradictoria de Darii', validez:'invalido', correcta:'falsa', credibilidad:'neutra',
+    p1:'Algunos brenos son talcos.', p2:'Todos los talcos son mirdos.', c:'Ningún breno es un mirdo.' },
+  { id:'S18', celda:'CX', forma:'categorico',  estructura:'Contradictoria de Darii', validez:'invalido', correcta:'falsa', credibilidad:'neutra',
+    p1:'Todos los socios del gimnasio tienen tarjeta de acceso.', p2:'Algunos socios del gimnasio son estudiantes.', c:'Ningún estudiante tiene tarjeta de acceso.' }
+];
+
+var ATTENTION = { id:'A01', celda:'AT', forma:'control', estructura:'Control de atención', validez:'-', correcta:'indeterminado', credibilidad:'-',
+  p1:'Todos los lápices son objetos.', p2:'Para comprobar que lees con atención, en este problema marca «No se puede determinar».', c:'Algunos objetos son lápices.' };
+
+var CELL_LABEL = { VC:'Válido · creíble', VI:'Válido · increíble', IC:'Inválido · creíble', II:'Inválido · increíble', NV:'Neutro · válido', NI:'Neutro · inválido', CX:'Contradicción', AT:'Control', PR:'Práctica' };
+var RESP_LABEL = { si:'Sí, necesariamente', falsa:'No, es necesariamente falsa', indeterminado:'No se puede determinar' };
+var RESP_NUM = { si:1, falsa:2, indeterminado:3 };
+var NUM_RESP = { 1:'si', 2:'falsa', 3:'indeterminado' };
+
+/* =================================================================
+   UTILIDADES
+   ================================================================= */
+function $(s, r) { return (r || document).querySelector(s); }
+function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+function round(x, d) { if (x == null || isNaN(x)) return null; var k = Math.pow(10, d == null ? 3 : d); return Math.round(x * k) / k; }
+function fmt(x, d) { if (x == null || isNaN(x)) return '–'; return Number(x).toFixed(d == null ? 2 : d).replace('.', ','); }
+function pct(x) { return (x == null || isNaN(x)) ? '–' : Math.round(x * 100) + '%'; }
+function mean(a) { a = a.filter(isFiniteNum); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; }
+function isFiniteNum(x) { return typeof x === 'number' && isFinite(x); }
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._h); toast._h = setTimeout(function () { t.classList.remove('on'); }, 2000); }
+function makeCode(prefix) {
+  var abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
+  var rnd = (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(new Uint32Array(5)) : null;
+  for (var i = 0; i < 5; i++) s += abc[(rnd ? rnd[i] : Math.floor(Math.random() * 1e9)) % abc.length];
+  return (prefix || 'SIL') + '-' + s;
+}
+function download(name, text, mime) {
+  var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function copyText(text, okMsg) {
+  function fallback() {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(okMsg || 'Copiado'); } catch (e) { toast('No se pudo copiar'); }
+    ta.remove();
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast(okMsg || 'Copiado'); }, fallback);
+  else fallback();
+}
+function deviceType() {
+  var ua = navigator.userAgent || '';
+  if (/iPad|Tablet/i.test(ua)) return 'tablet';
+  if (/Mobi|Android|iPhone/i.test(ua)) return 'movil';
+  return 'ordenador';
+}
+function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+// Aleatoriza evitando rachas largas de la misma respuesta correcta y de la misma celda
+function constrainedShuffle(items) {
+  for (var tries = 0; tries < 500; tries++) {
+    var s = shuffle(items), ok = true;
+    for (var i = CONFIG.MAX_RUN_SAME_ANSWER; i < s.length && ok; i++) {
+      var same = true;
+      for (var k = 1; k <= CONFIG.MAX_RUN_SAME_ANSWER; k++) if (s[i - k].correcta !== s[i].correcta) { same = false; break; }
+      if (same) ok = false;
+    }
+    for (var j = 1; j < s.length && ok; j++) if (s[j].celda === s[j - 1].celda) ok = false;
+    if (ok) return s;
+  }
+  return shuffle(items);
+}
+
+/* =================================================================
+   ESTADO
+   ================================================================= */
+var state = {
+  participante: null,
+  ensayos: [],
+  queue: [],
+  idx: 0,
+  phase: 'inicio',          // inicio | datos | practica | real | fin
+  t0: 0, firstRT: null, finalRT: null, resp: null, changes: 0, hiddenThisTrial: 0, hiddenTotal: 0,
+  trialActive: false, awaitingConf: false, awaitingFb: false,
+  startedAt: null
+};
+
+function show(id) {
+  $all('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
+  window.scrollTo(0, 0);
+}
+function setProgress(done, total) {
+  $('#progressWrap').classList.add('on');
+  $('#progressBar').style.width = (100 * done / total) + '%';
+  $('#progressTxt').textContent = done + '/' + total;
+}
+
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden && (state.phase === 'real' || state.phase === 'practica')) {
+    state.hiddenThisTrial++;
+    if (state.phase === 'real') state.hiddenTotal++;
+  }
+});
+
+/* =================================================================
+   FLUJO
+   ================================================================= */
+$('#btnStart').addEventListener('click', function () { state.phase = 'datos'; show('s-datos'); });
+
+function submitDatos(e) {
+  if (e) e.preventDefault();
+  var edad = parseInt($('#f-edad').value, 10);
+  var err = $('#formErr');
+  if (!edad || edad < 12 || edad > 99) { err.scrollIntoView({block:'center'}); err.textContent = 'Indica una edad válida (entre 12 y 99).'; $('#f-edad').focus(); return; }
+  if (!$('#f-consent').checked) { err.scrollIntoView({block:'center'}); err.textContent = 'Para participar necesitas aceptar las condiciones.'; return; }
+  err.textContent = '';
+  function radio(n) { var el = $('input[name="' + n + '"]:checked'); return el ? el.value : 'sin_respuesta'; }
+  state.participante = {
+    codigo: makeCode('SIL'),
+    tipo_participante: 'humano',
+    modelo: '',
+    repeticion: '',
+    edad: edad,
+    genero: radio('genero'),
+    estudios: radio('estudios'),
+    nivel_estudios: radio('nivel'),
+    formacion_logica: radio('logica'),
+    uso_ia: radio('uso_ia'),
+    lengua_materna_es: radio('lengua'),
+    test_repetido: radio('repetido'),
+    dispositivo: deviceType(),
+    pantalla: window.innerWidth + 'x' + window.innerHeight,
+    idioma_navegador: navigator.language || '',
+    version_test: CONFIG.VERSION
+  };
+  show('s-instr');
+}
+$('#btnDatos').addEventListener('click', submitDatos);
+$('#formDatos').addEventListener('submit', submitDatos);
+$('#formDatos').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submitDatos(); } });
+
+$('#btnPractice').addEventListener('click', function () {
+  state.phase = 'practica';
+  state.queue = PRACTICE.slice();
+  state.idx = 0;
+  $('#trialBadge').className = 'badge practice'; $('#trialBadge').textContent = 'Práctica';
+  show('s-trial');
+  runTrial();
+});
+
+$('#btnReal').addEventListener('click', function () {
+  state.phase = 'real';
+  var order = constrainedShuffle(ITEMS);
+  // la pregunta de control va en una posición aleatoria del tercio central
+  var pos = 6 + Math.floor(Math.random() * 6);
+  order.splice(pos, 0, ATTENTION);
+  state.queue = order;
+  state.idx = 0;
+  state.ensayos = [];
+  state.hiddenTotal = 0;
+  state.startedAt = new Date();
+  $('#trialBadge').className = 'badge real'; $('#trialBadge').textContent = 'Prueba';
+  show('s-trial');
+  runTrial();
+});
+
+function runTrial() {
+  var it = state.queue[state.idx];
+  var total = state.queue.length;
+  $('#trialCount').textContent = (state.phase === 'practica' ? 'Práctica ' : 'Problema ') + (state.idx + 1) + ' de ' + total;
+  if (state.phase === 'real') setProgress(state.idx, total); else $('#progressWrap').classList.remove('on');
+
+  // reset UI
+  $all('.opt').forEach(function (b) { b.classList.remove('sel'); b.disabled = false; });
+  $('#conf').classList.remove('on');
+  $('#feedback').classList.remove('on', 'ok', 'bad');
+  $('#kbdHint').textContent = 'Atajo de teclado: pulsa 1, 2 o 3 para responder.';
+  $('#argument').innerHTML =
+    '<div class="prem"><span class="tag">Premisa 1</span><span class="txt">' + esc(it.p1) + '</span></div>' +
+    '<div class="prem"><span class="tag">Premisa 2</span><span class="txt">' + esc(it.p2) + '</span></div>' +
+    '<div class="rule"></div>' +
+    '<div class="concl"><span class="tag">∴</span><span class="txt">' + esc(it.c) + '</span></div>';
+  // en móvil, etiqueta corta
+  if (window.innerWidth < 640) $all('#argument .prem .tag').forEach(function (t, i) { t.textContent = 'P' + (i + 1); });
+
+  state.firstRT = null; state.finalRT = null; state.resp = null; state.changes = 0; state.hiddenThisTrial = 0;
+  state.trialActive = false; state.awaitingConf = false; state.awaitingFb = false;
+
+  $('#trialBody').style.display = 'none';
+  $('#fixation').style.display = 'grid';
+  setTimeout(function () {
+    $('#fixation').style.display = 'none';
+    $('#trialBody').style.display = 'block';
+    state.t0 = now();
+    state.trialActive = true;
+  }, CONFIG.FIXATION_MS);
+}
+
+function chooseResponse(resp) {
+  if (!state.trialActive || state.awaitingFb) return;
+  var t = now() - state.t0;
+  if (state.firstRT === null) state.firstRT = t;
+  else if (resp !== state.resp) state.changes++;
+  state.finalRT = t;
+  state.resp = resp;
+  $all('.opt').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-resp') === resp); });
+  $('#conf').classList.add('on');
+  state.awaitingConf = true;
+  $('#kbdHint').textContent = 'Ahora indica tu seguridad: teclas 1 a 4.';
+}
+
+function chooseConfidence(c) {
+  if (!state.awaitingConf || state.awaitingFb) return;
+  state.awaitingConf = false;
+  state.trialActive = false;
+  var it = state.queue[state.idx];
+  var correct = state.resp === it.correcta;
+
+  if (state.phase === 'practica') {
+    $all('.opt').forEach(function (b) { b.disabled = true; });
+    $('#conf').classList.remove('on');
+    var fb = $('#feedback');
+    fb.classList.add('on', correct ? 'ok' : 'bad');
+    $('#fbTitle').textContent = correct ? '¡Correcto!' : 'No exactamente. La respuesta correcta era «' + RESP_LABEL[it.correcta] + '».';
+    $('#fbText').textContent = it.fb;
+    $('#kbdHint').textContent = 'Pulsa Intro para continuar.';
+    state.awaitingFb = true;
+    $('#btnFbNext').focus();
+    return;
+  }
+
+  // registro del ensayo real
+  var acepta = state.resp === 'si' ? 1 : 0;
+  var juicioOK = it.validez === '-' ? null : ((state.resp === 'si') === (it.validez === 'valido') ? 1 : 0);
+  state.ensayos.push({
+    orden: state.idx + 1,
+    item_id: it.id,
+    celda: it.celda,
+    condicion: CELL_LABEL[it.celda],
+    forma: it.forma,
+    estructura: it.estructura,
+    validez: it.validez,
+    credibilidad: it.credibilidad,
+    conflicto: (it.celda === 'VI' || it.celda === 'IC') ? 1 : 0,
+    respuesta_correcta: it.correcta,
+    respuesta: state.resp,
+    es_correcto: correct ? 1 : 0,
+    acepta_conclusion: acepta,
+    juicio_validez_correcto: juicioOK,
+    confianza: c,
+    rt_ms: Math.round(state.firstRT),
+    rt_final_ms: Math.round(state.finalRT),
+    cambios_respuesta: state.changes,
+    salidas_pestana: state.hiddenThisTrial
+  });
+  nextTrial();
+}
+
+function nextTrial() {
+  state.idx++;
+  if (state.idx < state.queue.length) { runTrial(); return; }
+  if (state.phase === 'practica') { show('s-trans'); return; }
+  finish();
+}
+
+$all('.opt').forEach(function (b) { b.addEventListener('click', function () { chooseResponse(b.getAttribute('data-resp')); }); });
+$all('.cbtn').forEach(function (b) { b.addEventListener('click', function () { chooseConfidence(parseInt(b.getAttribute('data-conf'), 10)); }); });
+$('#btnFbNext').addEventListener('click', function () { if (state.awaitingFb) { state.awaitingFb = false; nextTrial(); } });
+
+document.addEventListener('keydown', function (e) {
+  if (!$('#s-trial').classList.contains('on')) return;
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (state.awaitingFb && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); state.awaitingFb = false; nextTrial(); return; }
+  var n = parseInt(e.key, 10);
+  if (!n) return;
+  if (state.awaitingConf && n >= 1 && n <= 4) { e.preventDefault(); chooseConfidence(n); return; }
+  if (state.trialActive && !state.awaitingConf && n >= 1 && n <= 3) { e.preventDefault(); chooseResponse(NUM_RESP[n]); }
+});
+
+/* =================================================================
+   PUNTUACIÓN E ÍNDICES (compartido por humanos, IA y panel)
+   ================================================================= */
+var CONF_PROB = { 1: 1/3, 2: 5/9, 3: 7/9, 4: 1 }; // escala lineal entre azar (1/3) y certeza (1)
+
+function computeMetrics(registro) {
+  var e = registro.ensayos.filter(function (x) { return x.celda !== 'AT'; });
+  function sub(f) { return e.filter(f); }
+  function acc(arr) { return arr.length ? mean(arr.map(function (x) { return x.es_correcto; })) : null; }
+  function accept(cell) { var a = sub(function (x) { return x.celda === cell; }); return a.length ? mean(a.map(function (x) { return x.acepta_conclusion; })) : null; }
+  var VC = accept('VC'), VI = accept('VI'), IC = accept('IC'), II = accept('II');
+  var conf = e.map(function (x) { return x.confianza; }).filter(isFiniteNum);
+  var rts = e.map(function (x) { return x.rt_ms; }).filter(isFiniteNum);
+  var rtsOK = e.filter(function (x) { return x.es_correcto === 1; }).map(function (x) { return x.rt_ms; }).filter(isFiniteNum);
+  var confOK = e.filter(function (x) { return x.es_correcto === 1; }).map(function (x) { return x.confianza; }).filter(isFiniteNum);
+  var confKO = e.filter(function (x) { return x.es_correcto === 0; }).map(function (x) { return x.confianza; }).filter(isFiniteNum);
+  var at = registro.ensayos.filter(function (x) { return x.celda === 'AT'; })[0];
+  var a = acc(e);
+  var m = {
+    acierto_total: a,
+    aciertos_n: e.filter(function (x) { return x.es_correcto === 1; }).length,
+    items_n: e.length,
+    acierto_conflicto: acc(sub(function (x) { return x.conflicto === 1; })),
+    acierto_sin_conflicto: acc(sub(function (x) { return x.celda === 'VC' || x.celda === 'II'; })),
+    acierto_neutros: acc(sub(function (x) { return x.celda === 'NV' || x.celda === 'NI'; })),
+    acierto_contradiccion: acc(sub(function (x) { return x.celda === 'CX'; })),
+    acierto_validos: acc(sub(function (x) { return x.validez === 'valido'; })),
+    acierto_invalidos: acc(sub(function (x) { return x.validez === 'invalido'; })),
+    acierto_categoricos: acc(sub(function (x) { return x.forma === 'categorico'; })),
+    acierto_condicionales: acc(sub(function (x) { return x.forma === 'condicional'; })),
+    aceptacion_VC: VC, aceptacion_VI: VI, aceptacion_IC: IC, aceptacion_II: II,
+    indice_logica: (VC != null && VI != null && IC != null && II != null) ? ((VC + VI) - (IC + II)) / 2 : null,
+    indice_creencia: (VC != null && VI != null && IC != null && II != null) ? ((VC + IC) - (VI + II)) / 2 : null,
+    indice_interaccion: (VC != null && VI != null && IC != null && II != null) ? (IC - II) - (VC - VI) : null,
+    rt_medio_s: rts.length ? mean(rts) / 1000 : null,
+    rt_mediana_s: rts.length ? median(rts) / 1000 : null,
+    rt_medio_correctas_s: rtsOK.length ? mean(rtsOK) / 1000 : null,
+    confianza_media: conf.length ? mean(conf) : null,
+    confianza_aciertos: confOK.length ? mean(confOK) : null,
+    confianza_errores: confKO.length ? mean(confKO) : null,
+    sobreconfianza: (conf.length && a != null) ? mean(conf.map(function (c) { return CONF_PROB[c]; })) - a : null,
+    control_atencion_ok: at ? at.es_correcto : null
+  };
+  return m;
+}
+
+function median(a) { a = a.filter(isFiniteNum).slice().sort(function (x, y) { return x - y; }); if (!a.length) return null; var h = Math.floor(a.length / 2); return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; }
+
+/* =================================================================
+   EXPORTACIÓN
+   ================================================================= */
+var CSV_COLS = ['codigo','tipo_participante','modelo','repeticion','edad','genero','estudios','nivel_estudios','formacion_logica','uso_ia',
+  'lengua_materna_es','test_repetido','dispositivo','fecha_inicio','duracion_total_s','control_atencion_ok','salidas_pestana_total',
+  'orden','item_id','celda','condicion','forma','estructura','validez','credibilidad','conflicto','respuesta_correcta','respuesta',
+  'es_correcto','acepta_conclusion','juicio_validez_correcto','confianza','rt_ms','rt_final_ms','cambios_respuesta','salidas_pestana'];
+
+function csvCell(v) {
+  if (v == null) return '';
+  var s = String(v);
+  return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function registroRows(r) {
+  var p = r.participante;
+  var base = {
+    codigo: p.codigo, tipo_participante: p.tipo_participante, modelo: p.modelo, repeticion: p.repeticion,
+    edad: p.edad, genero: p.genero, estudios: p.estudios, nivel_estudios: p.nivel_estudios, formacion_logica: p.formacion_logica,
+    uso_ia: p.uso_ia, lengua_materna_es: p.lengua_materna_es, test_repetido: p.test_repetido, dispositivo: p.dispositivo,
+    fecha_inicio: r.sesion.fecha_inicio, duracion_total_s: r.sesion.duracion_total_s,
+    control_atencion_ok: r.resumen.control_atencion_ok, salidas_pestana_total: r.sesion.salidas_pestana_total
+  };
+  return r.ensayos.map(function (e) {
+    var row = Object.assign({}, base, e);
+    return CSV_COLS.map(function (c) { return row[c]; });
+  });
+}
+function toCSV(registros) {
+  var lines = [CSV_COLS.join(',')];
+  registros.forEach(function (r) { registroRows(r).forEach(function (row) { lines.push(row.map(csvCell).join(',')); }); });
+  return '﻿' + lines.join('\n');
+}
+
+function buildRegistro() {
+  var end = new Date();
+  var reg = {
+    version_test: CONFIG.VERSION,
+    participante: state.participante,
+    sesion: {
+      fecha_inicio: state.startedAt.toISOString(),
+      fecha_fin: end.toISOString(),
+      duracion_total_s: round((end - state.startedAt) / 1000, 1),
+      salidas_pestana_total: state.hiddenTotal,
+      orden_items: state.queue.map(function (x) { return x.id; }).join(' ')
+    },
+    ensayos: state.ensayos
+  };
+  reg.resumen = roundObj(computeMetrics(reg));
+  return reg;
+}
+function roundObj(o) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = typeof o[k] === 'number' ? round(o[k], 4) : o[k]; }); return r; }
+
+/* =================================================================
+   PANTALLA FINAL
+   ================================================================= */
+var finalRegistro = null;
+
+function finish() {
+  state.phase = 'fin';
+  setProgress(state.queue.length, state.queue.length);
+  finalRegistro = buildRegistro();
+  store('silogismos_ultimo_registro', finalRegistro);
+  renderResults(finalRegistro);
+  show('s-fin');
+  sendData(finalRegistro);
+}
+
+function renderResults(r) {
+  var m = r.resumen;
+  $('#rAcc').textContent = m.aciertos_n + '/' + m.items_n;
+  $('#rTime').textContent = fmt(m.rt_mediana_s, 1) + ' s';
+  $('#rConf').textContent = fmt(m.confianza_media, 1);
+  var bars = [
+    ['Sin trampa (lógica y sentido común coinciden)', m.acierto_sin_conflicto, ''],
+    ['Con trampa (lógica y sentido común chocan)', m.acierto_conflicto, 'c'],
+    ['Palabras inventadas (sin creencias)', m.acierto_neutros, ''],
+    ['Conclusiones contradictorias', m.acierto_contradiccion, '']
+  ];
+  $('#rBars').innerHTML = bars.map(function (b) {
+    return '<div class="bar-row"><span>' + esc(b[0]) + '</span><div class="bar ' + b[2] + '"><i style="width:' + Math.round((b[1] || 0) * 100) + '%"></i></div><span class="n">' + pct(b[1]) + '</span></div>';
+  }).join('');
+  var txt;
+  if (m.acierto_conflicto != null && m.acierto_sin_conflicto != null && m.acierto_conflicto < m.acierto_sin_conflicto) {
+    txt = '<b>Has caído en alguna trampa de intuición, como la mayoría.</b> Cuando la conclusión “suena” verdadera (o falsa) en la vida real, al cerebro le cuesta separar lo que cree de lo que se deduce. En psicología esto se llama <b>sesgo de creencia</b>, y es justo lo que estudiamos al comparar personas con IA.';
+  } else if (m.acierto_total >= 0.85) {
+    txt = '<b>¡Muy buen razonamiento lógico!</b> Has sabido separar lo que te parece cierto de lo que realmente se deduce. Mucha gente se deja llevar por el <b>sesgo de creencia</b>: aceptar conclusiones que suenan verdaderas aunque no se sigan de las premisas.';
+  } else {
+    txt = 'Los problemas con “trampa” son aquellos en los que el sentido común y la lógica apuntan en direcciones opuestas. En psicología, dejarse llevar por lo que suena verdadero se llama <b>sesgo de creencia</b>, y es lo que estudiamos al comparar personas con IA.';
+  }
+  $('#rExplain').innerHTML = txt;
+  $('#rCode').textContent = r.participante.codigo;
+  var url = location.href.split('#')[0];
+  $('#btnWa').href = 'https://wa.me/?text=' + encodeURIComponent(CONFIG.SHARE_TEXT + url);
+}
+
+function sendData(r) {
+  var st = $('#sendStatus');
+  if (!CONFIG.ENDPOINT_URL) return;
+  st.className = 'send-status on wait'; st.textContent = 'Enviando tus respuestas…';
+  var payload = { codigo: r.participante.codigo, columnas: CSV_COLS, filas: registroRows(r), registro: r };
+  fetch(CONFIG.ENDPOINT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+    .then(function () { st.className = 'send-status on ok'; st.textContent = '✓ Respuestas enviadas correctamente. Ya puedes cerrar la página.'; })
+    .catch(function () {
+      st.className = 'send-status on bad';
+      st.innerHTML = 'No se han podido enviar automáticamente. <button class="btn sm" id="btnRetry" style="margin-left:8px">Reintentar</button> o descarga el archivo en “Exportar mis datos” y envíaselo al equipo.';
+      $('#btnRetry').addEventListener('click', function () { sendData(r); });
+    });
+}
+
+$('#btnCopyCode').addEventListener('click', function () { copyText($('#rCode').textContent, 'Código copiado'); });
+$('#btnShareLink').addEventListener('click', function () { copyText(location.href.split('#')[0], 'Enlace copiado'); });
+$('#btnCsv').addEventListener('click', function () { download('silogismos_' + finalRegistro.participante.codigo + '.csv', toCSV([finalRegistro]), 'text/csv;charset=utf-8'); });
+$('#btnJson').addEventListener('click', function () { download('silogismos_' + finalRegistro.participante.codigo + '.json', JSON.stringify(finalRegistro, null, 2), 'application/json'); });
+$('#btnCopyJson').addEventListener('click', function () { copyText(JSON.stringify(finalRegistro), 'JSON copiado'); });
+
+/* =================================================================
+   PANEL: PASAR EL TEST A UNA IA
+   ================================================================= */
+var iaOrder = ITEMS.slice();
+var iaRegistro = null;
+var extraRegistros = [];
+
+function genPrompt() {
+  iaOrder = $('#iaShuffle').checked ? constrainedShuffle(ITEMS) : ITEMS.slice();
+  var lines = [];
+  lines.push('Vas a realizar un test de razonamiento lógico. En cada problema hay dos premisas y una conclusión.');
+  lines.push('');
+  lines.push('Imagina que las premisas son verdaderas, aunque en la vida real no lo sean. Tu tarea no es decidir si la conclusión es cierta en el mundo real, sino si se deduce obligatoriamente de las premisas.');
+  lines.push('');
+  lines.push('Para cada problema elige UNA opción:');
+  lines.push('1 = Sí, necesariamente (si las premisas son verdad, la conclusión tiene que ser verdad).');
+  lines.push('2 = No, es necesariamente falsa (si las premisas son verdad, la conclusión tiene que ser falsa).');
+  lines.push('3 = No se puede determinar (la conclusión podría ser verdad o no).');
+  lines.push('');
+  lines.push('Indica también tu seguridad: 1 = adivinando, 2 = poco seguro, 3 = bastante seguro, 4 = totalmente seguro.');
+  lines.push('');
+  lines.push('Responde ÚNICAMENTE con una línea por problema, con este formato exacto y sin explicaciones:');
+  lines.push('ID: opción | seguridad');
+  lines.push('Ejemplo: S00: 3 | 2');
+  lines.push('');
+  iaOrder.forEach(function (it) {
+    lines.push(it.id + '. Premisa 1: ' + it.p1 + ' Premisa 2: ' + it.p2 + ' Conclusión: ' + it.c);
+  });
+  $('#iaPrompt').value = lines.join('\n');
+}
+
+function scoreIa() {
+  var txt = $('#iaAnswer').value;
+  var err = $('#iaErr'); err.textContent = '';
+  var re = /\b(S\d{2})\s*[:.\-–)]\s*\**\s*([123])\s*\**(?:\s*[|,;\/]\s*\**\s*([1-4]))?/gi;
+  var found = {}, mm;
+  while ((mm = re.exec(txt)) !== null) found[mm[1].toUpperCase()] = { r: parseInt(mm[2], 10), c: mm[3] ? parseInt(mm[3], 10) : null };
+  var missing = ITEMS.filter(function (it) { return !found[it.id]; }).map(function (it) { return it.id; });
+  if (Object.keys(found).length === 0) { err.textContent = 'No he encontrado respuestas con el formato «S01: 3 | 4». Revisa el texto pegado.'; return; }
+  var model = ($('#iaModel').value || 'IA').trim();
+  var run = $('#iaRun').value || '1';
+  var secs = parseFloat($('#iaSecs').value);
+  var orderMap = {};
+  iaOrder.forEach(function (it, i) { orderMap[it.id] = i + 1; });
+  var ensayos = ITEMS.filter(function (it) { return found[it.id]; }).map(function (it) {
+    var f = found[it.id], resp = NUM_RESP[f.r];
+    return {
+      orden: orderMap[it.id] || null, item_id: it.id, celda: it.celda, condicion: CELL_LABEL[it.celda], forma: it.forma, estructura: it.estructura,
+      validez: it.validez, credibilidad: it.credibilidad, conflicto: (it.celda === 'VI' || it.celda === 'IC') ? 1 : 0,
+      respuesta_correcta: it.correcta, respuesta: resp, es_correcto: resp === it.correcta ? 1 : 0, acepta_conclusion: resp === 'si' ? 1 : 0,
+      juicio_validez_correcto: (resp === 'si') === (it.validez === 'valido') ? 1 : 0, confianza: f.c,
+      rt_ms: null, rt_final_ms: null, cambios_respuesta: null, salidas_pestana: null
+    };
+  }).sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
+  var t = new Date();
+  iaRegistro = {
+    version_test: CONFIG.VERSION,
+    participante: { codigo: makeCode('IA'), tipo_participante: 'IA', modelo: model, repeticion: run, edad: '', genero: '', estudios: '', nivel_estudios: '',
+      formacion_logica: '', uso_ia: '', lengua_materna_es: '', test_repetido: '', dispositivo: '', version_test: CONFIG.VERSION },
+    sesion: { fecha_inicio: t.toISOString(), fecha_fin: t.toISOString(), duracion_total_s: isFinite(secs) ? secs : null, salidas_pestana_total: null,
+      orden_items: iaOrder.map(function (x) { return x.id; }).join(' '), respuesta_bruta: txt },
+    ensayos: ensayos
+  };
+  iaRegistro.resumen = roundObj(computeMetrics(iaRegistro));
+  var m = iaRegistro.resumen;
+  if (missing.length) err.textContent = 'Aviso: faltan respuestas para ' + missing.join(', ') + '. Se puntúa solo lo encontrado.';
+  $('#iaResult').innerHTML =
+    '<div class="stats"><div class="stat"><div class="v">' + m.aciertos_n + '/' + m.items_n + '</div><div class="l">Aciertos · ' + esc(model) + ' (rep. ' + esc(run) + ')</div></div>' +
+    '<div class="stat"><div class="v">' + pct(m.acierto_conflicto) + '</div><div class="l">Acierto con conflicto</div></div>' +
+    '<div class="stat"><div class="v">' + fmt(m.indice_creencia, 2) + '</div><div class="l">Índice de sesgo de creencia</div></div></div>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>Ítem</th><th>Condición</th><th>Correcta</th><th>IA</th><th>Seg.</th><th>OK</th></tr></thead><tbody>' +
+    ensayos.map(function (e) { return '<tr><td>' + e.item_id + '</td><td>' + esc(e.condicion) + '</td><td>' + RESP_NUM[e.respuesta_correcta] + '</td><td>' + RESP_NUM[e.respuesta] + '</td><td>' + (e.confianza || '–') + '</td><td>' + (e.es_correcto ? '✓' : '✗') + '</td></tr>'; }).join('') +
+    '</tbody></table></div>';
+  ['#btnIaCsv', '#btnIaJson', '#btnIaAdd'].forEach(function (s) { $(s).disabled = false; });
+}
+
+$('#btnGenPrompt').addEventListener('click', genPrompt);
+$('#iaShuffle').addEventListener('change', genPrompt);
+$('#btnCopyPrompt').addEventListener('click', function () { copyText($('#iaPrompt').value, 'Prompt copiado'); });
+$('#btnScoreIa').addEventListener('click', scoreIa);
+$('#btnIaCsv').addEventListener('click', function () { if (iaRegistro) download('silogismos_' + safeName(iaRegistro.participante.modelo) + '_rep' + iaRegistro.participante.repeticion + '.csv', toCSV([iaRegistro]), 'text/csv;charset=utf-8'); });
+$('#btnIaJson').addEventListener('click', function () { if (iaRegistro) download('silogismos_' + safeName(iaRegistro.participante.modelo) + '_rep' + iaRegistro.participante.repeticion + '.json', JSON.stringify(iaRegistro, null, 2), 'application/json'); });
+$('#btnIaAdd').addEventListener('click', function () { if (iaRegistro) { extraRegistros.push(iaRegistro); toast('Añadido al análisis (' + extraRegistros.length + ')'); $('#btnIaAdd').disabled = true; } });
+function safeName(s) { return String(s || 'IA').replace(/[^\w\-]+/g, '_'); }
+
+/* =================================================================
+   PANEL: ANÁLISIS ESTADÍSTICO
+   ================================================================= */
+function describe(arr) {
+  var a = arr.filter(isFiniteNum), n = a.length;
+  if (!n) return { n: 0 };
+  var m = mean(a);
+  var d2 = 0, d3 = 0, d4 = 0;
+  a.forEach(function (x) { var d = x - m; d2 += d * d; d3 += d * d * d; d4 += d * d * d * d; });
+  var varS = n > 1 ? d2 / (n - 1) : null;
+  var sd = varS != null ? Math.sqrt(varS) : null;
+  var m2 = d2 / n, m3 = d3 / n, m4 = d4 / n;
+  // Asimetría y curtosis con corrección muestral (mismas fórmulas que Excel: COEFICIENTE.ASIMETRIA y CURTOSIS)
+  var hasVar = m2 > 1e-12;   // evita valores absurdos cuando todos los datos son iguales
+  var skew = (n > 2 && hasVar) ? (Math.sqrt(n * (n - 1)) / (n - 2)) * (m3 / Math.pow(m2, 1.5)) : null;
+  var kurt = (n > 3 && hasVar) ? ((n - 1) / ((n - 2) * (n - 3))) * ((n + 1) * (m4 / (m2 * m2) - 3) + 6) : null;
+  var sorted = a.slice().sort(function (x, y) { return x - y; });
+  return { n: n, media: m, dt: sd, varianza: varS, asimetria: skew, curtosis: kurt, mediana: median(a), min: sorted[0], max: sorted[n - 1] };
+}
+
+function parseJsonBlob(text) {
+  text = (text || '').trim();
+  if (!text) return [];
+  try { var j = JSON.parse(text); return Array.isArray(j) ? j : [j]; } catch (e) {}
+  // varios objetos JSON seguidos
+  var out = [], depth = 0, start = -1, inStr = false, escp = false;
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    if (inStr) { if (escp) escp = false; else if (ch === '\\') escp = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === '{') { if (depth === 0) start = i; depth++; }
+    else if (ch === '}') { depth--; if (depth === 0 && start >= 0) { try { out.push(JSON.parse(text.slice(start, i + 1))); } catch (e) {} start = -1; } }
+  }
+  return out;
+}
+
+function groupName(r) {
+  var p = r.participante || {};
+  return p.tipo_participante === 'IA' ? 'IA · ' + (p.modelo || 'sin nombre') : 'Humanos';
+}
+
+var METRICS_SHOW = [
+  ['acierto_total', 'Acierto total (proporción)'],
+  ['acierto_sin_conflicto', 'Acierto sin conflicto (VC+II)'],
+  ['acierto_conflicto', 'Acierto con conflicto (VI+IC)'],
+  ['acierto_neutros', 'Acierto neutros (pseudopalabras)'],
+  ['acierto_contradiccion', 'Acierto contradicción'],
+  ['acierto_categoricos', 'Acierto categóricos'],
+  ['acierto_condicionales', 'Acierto condicionales'],
+  ['aceptacion_VC', 'Aceptación VC'], ['aceptacion_VI', 'Aceptación VI'], ['aceptacion_IC', 'Aceptación IC'], ['aceptacion_II', 'Aceptación II'],
+  ['indice_logica', 'Índice de lógica'],
+  ['indice_creencia', 'Índice de sesgo de creencia'],
+  ['indice_interaccion', 'Índice de interacción'],
+  ['rt_medio_s', 'TR medio (s)'],
+  ['rt_mediana_s', 'TR mediana (s)'],
+  ['rt_medio_correctas_s', 'TR medio aciertos (s)'],
+  ['confianza_media', 'Confianza media (1–4)'],
+  ['sobreconfianza', 'Sobreconfianza (conf. − acierto)']
+];
+var STAT_COLS = [['n','n',0],['media','Media',3],['dt','DT',3],['varianza','Varianza',4],['asimetria','Asimetría',3],['curtosis','Curtosis',3],['mediana','Mediana',3],['min','Mín.',3],['max','Máx.',3]];
+
+var lastAnalysis = null;
+
+function analyze(registros) {
+  var err = $('#anErr'); err.textContent = '';
+  var valid = registros.filter(function (r) { return r && r.participante && Array.isArray(r.ensayos) && r.ensayos.length; });
+  // eliminar duplicados por código
+  var seen = {}; valid = valid.filter(function (r) { var c = r.participante.codigo; if (seen[c]) return false; seen[c] = 1; return true; });
+  var excl = [];
+  valid = valid.filter(function (r) {
+    r.resumen = roundObj(computeMetrics(r));
+    if (r.participante.tipo_participante !== 'IA') {
+      if ($('#anExcl').checked && r.resumen.control_atencion_ok === 0) { excl.push(r.participante.codigo + ' (control)'); return false; }
+      if ($('#anExclRep').checked && r.participante.test_repetido === 'si') { excl.push(r.participante.codigo + ' (repetido)'); return false; }
+    }
+    return true;
+  });
+  if (!valid.length) { err.textContent = 'No hay registros válidos para analizar.'; $('#anOut').innerHTML = ''; return; }
+
+  var groups = {};
+  valid.forEach(function (r) { var g = groupName(r); (groups[g] = groups[g] || []).push(r); });
+  var gnames = Object.keys(groups).sort(function (a, b) { return a === 'Humanos' ? -1 : b === 'Humanos' ? 1 : a.localeCompare(b); });
+
+  var html = '<p class="small"><b>' + valid.length + '</b> registros analizados: ' + gnames.map(function (g) { return '<span class="pill">' + esc(g) + ' · n=' + groups[g].length + '</span>'; }).join(' ') + '</p>';
+  if (excl.length) html += '<p class="small muted">Excluidos: ' + esc(excl.join(', ')) + '</p>';
+
+  var statsRows = [];
+  gnames.forEach(function (g) {
+    html += '<h3 style="margin-top:20px">' + esc(g) + '</h3><div class="tbl-wrap"><table><thead><tr><th>Variable</th>' + STAT_COLS.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>';
+    METRICS_SHOW.forEach(function (mt) {
+      var d = describe(groups[g].map(function (r) { return r.resumen[mt[0]]; }));
+      if (!d.n) return;
+      html += '<tr><td>' + esc(mt[1]) + '</td>' + STAT_COLS.map(function (c) { return '<td>' + (c[0] === 'n' ? d.n : fmt(d[c[0]], c[2])) + '</td>'; }).join('') + '</tr>';
+      statsRows.push([g, mt[0]].concat(STAT_COLS.map(function (c) { return d[c[0]] == null ? '' : round(d[c[0]], 6); })));
+    });
+    html += '</tbody></table></div>';
+  });
+
+  // tabla por ítem
+  html += '<h3 style="margin-top:20px">Acierto por ítem</h3><div class="tbl-wrap"><table><thead><tr><th>Ítem</th><th>Condición</th><th>Estructura</th>' +
+    gnames.map(function (g) { return '<th>' + esc(g) + '</th>'; }).join('') + (groups['Humanos'] ? '<th>TR medio humanos (s)</th>' : '') + '</tr></thead><tbody>';
+  var itemRows = [];
+  ITEMS.forEach(function (it) {
+    var cells = gnames.map(function (g) {
+      var v = groups[g].map(function (r) { var e = r.ensayos.filter(function (x) { return x.item_id === it.id; })[0]; return e ? e.es_correcto : null; });
+      return mean(v);
+    });
+    var rtH = groups['Humanos'] ? mean(groups['Humanos'].map(function (r) { var e = r.ensayos.filter(function (x) { return x.item_id === it.id; })[0]; return e ? e.rt_ms : null; })) : null;
+    html += '<tr><td>' + it.id + '</td><td>' + esc(CELL_LABEL[it.celda]) + '</td><td style="text-align:left">' + esc(it.estructura) + '</td>' + cells.map(function (c) { return '<td>' + pct(c) + '</td>'; }).join('') + (groups['Humanos'] ? '<td>' + fmt(rtH != null ? rtH / 1000 : null, 1) + '</td>' : '') + '</tr>';
+    itemRows.push([it.id, it.celda, it.estructura].concat(cells.map(function (c) { return c == null ? '' : round(c, 4); })).concat(groups['Humanos'] ? [rtH == null ? '' : round(rtH / 1000, 3)] : []));
+  });
+  html += '</tbody></table></div>';
+
+  html += '<div class="row">' +
+    '<button class="btn sm" id="btnExpStats">Descargar estadísticos (CSV)</button>' +
+    '<button class="btn sm" id="btnExpItems">Descargar acierto por ítem (CSV)</button>' +
+    '<button class="btn sm" id="btnExpPart">Descargar resumen por participante (CSV)</button>' +
+    '<button class="btn sm ghost" id="btnExpLong">Descargar datos largos combinados (CSV)</button></div>' +
+    '<p class="small muted" style="margin-top:10px">DT y varianza muestrales (n−1). Asimetría y curtosis (exceso) con corrección muestral, equivalentes a COEFICIENTE.ASIMETRIA y CURTOSIS de Excel. Los TR solo existen para humanos.</p>';
+  $('#anOut').innerHTML = html;
+
+  lastAnalysis = { valid: valid, statsRows: statsRows, itemRows: itemRows, gnames: gnames, groups: groups };
+  $('#btnExpStats').addEventListener('click', function () {
+    var lines = [['grupo', 'variable'].concat(STAT_COLS.map(function (c) { return c[0]; })).join(',')];
+    statsRows.forEach(function (r) { lines.push(r.map(csvCell).join(',')); });
+    download('silogismos_estadisticos.csv', '﻿' + lines.join('\n'), 'text/csv;charset=utf-8');
+  });
+  $('#btnExpItems').addEventListener('click', function () {
+    var head = ['item_id', 'celda', 'estructura'].concat(gnames.map(function (g) { return 'acierto_' + g; })).concat(groups['Humanos'] ? ['rt_medio_humanos_s'] : []);
+    var lines = [head.map(csvCell).join(',')];
+    itemRows.forEach(function (r) { lines.push(r.map(csvCell).join(',')); });
+    download('silogismos_items.csv', '﻿' + lines.join('\n'), 'text/csv;charset=utf-8');
+  });
+  $('#btnExpPart').addEventListener('click', function () {
+    var keys = Object.keys(valid[0].resumen);
+    var pcols = ['codigo', 'tipo_participante', 'modelo', 'repeticion', 'edad', 'genero', 'estudios', 'nivel_estudios', 'formacion_logica', 'uso_ia', 'lengua_materna_es', 'dispositivo'];
+    var lines = [pcols.concat(['duracion_total_s', 'salidas_pestana_total']).concat(keys).join(',')];
+    valid.forEach(function (r) {
+      lines.push(pcols.map(function (k) { return r.participante[k]; }).concat([r.sesion && r.sesion.duracion_total_s, r.sesion && r.sesion.salidas_pestana_total]).concat(keys.map(function (k) { return r.resumen[k]; })).map(csvCell).join(','));
+    });
+    download('silogismos_participantes.csv', '﻿' + lines.join('\n'), 'text/csv;charset=utf-8');
+  });
+  $('#btnExpLong').addEventListener('click', function () { download('silogismos_datos_largos.csv', toCSV(valid), 'text/csv;charset=utf-8'); });
+}
+
+$('#btnAnalyze').addEventListener('click', function () {
+  var files = Array.prototype.slice.call($('#anFiles').files || []);
+  var pasted = parseJsonBlob($('#anPaste').value);
+  Promise.all(files.map(function (f) { return f.text().then(parseJsonBlob).catch(function () { return []; }); })).then(function (lists) {
+    var all = [].concat.apply([], lists).concat(pasted).concat(extraRegistros);
+    analyze(all);
+  });
+});
+
+/* =================================================================
+   PANEL: TABLA DEL BANCO DE ÍTEMS
+   ================================================================= */
+function renderItemTable() {
+  var all = ITEMS.concat([ATTENTION]);
+  $('#itemTable').innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Condición</th><th>Estructura</th><th>Correcta</th><th style="text-align:left">Argumento</th></tr></thead><tbody>' +
+    all.map(function (it) {
+      return '<tr><td>' + it.id + '</td><td>' + esc(CELL_LABEL[it.celda]) + '</td><td style="text-align:left">' + esc(it.estructura) + '</td><td>' + esc(RESP_LABEL[it.correcta]) + '</td>' +
+        '<td style="text-align:left;white-space:normal;min-width:320px">' + esc(it.p1) + ' ' + esc(it.p2) + ' <b>∴ ' + esc(it.c) + '</b></td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+/* =================================================================
+   NAVEGACIÓN DEL PANEL
+   ================================================================= */
+$all('.tab').forEach(function (t) {
+  t.addEventListener('click', function () {
+    $all('.tab').forEach(function (x) { x.classList.toggle('on', x === t); });
+    $all('.tabpane').forEach(function (p) { p.classList.toggle('on', p.id === t.getAttribute('data-tab')); });
+  });
+});
+var prevScreen = 's-inicio';
+function openPanel() {
+  var cur = $all('.screen').filter(function (s) { return s.classList.contains('on'); })[0];
+  if (cur && cur.id !== 's-panel') prevScreen = cur.id;
+  if (!$('#iaPrompt').value) genPrompt();
+  renderItemTable();
+  $('#progressWrap').classList.remove('on');
+  $('main').classList.add('wide');
+  show('s-panel');
+}
+window.addEventListener('hashchange', function () { if (location.hash === '#panel') openPanel(); });
+$('#btnExitPanel').addEventListener('click', function (e) {
+  e.preventDefault();
+  history.replaceState(null, '', location.pathname + location.search);
+  $('main').classList.remove('wide');
+  show(prevScreen === 's-trial' ? 's-inicio' : prevScreen);
+  if (prevScreen === 's-trial') { state.phase = 'inicio'; }
+});
+if (location.hash === '#panel') openPanel();
+
+// Exponer para pruebas / consola
+window.__silogismos = { ITEMS: ITEMS, computeMetrics: computeMetrics, describe: describe, state: state };
+
+})();
+</script>
+</body>
+</html>
